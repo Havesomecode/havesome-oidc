@@ -1,0 +1,22 @@
+name: Validate pull request title
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Conventional Commit title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        shell: bash
+        run: |
+          if [[ ! "$PR_TITLE" =~ ^[a-z]+(\([a-zA-Z0-9._/-]+\))?!?:[[:space:]]+.*[^[:space:]].*$ ]]; then
+            printf '%s\n' 'PR title must follow Conventional Commits: type(scope): subject' >&2
+            exit 1
+          fi
