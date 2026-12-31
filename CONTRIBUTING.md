@@ -29,3 +29,17 @@ printf '%s\n' 'docs: clarify the learning guide' | npx --yes --package @commitli
 Optionally install the repository hooks with `npx --yes lefthook@2.3.3 install`. They check commit messages and staged JavaScript and TypeScript files on commit, and run `npm run lint` on push. Git hooks are shared across worktrees.
 
 See the [README](README.md) for other setup and verification commands.
+
+Please follow the [Code of Conduct](CODE_OF_CONDUCT.md) and see the [Security Policy](SECURITY.md) for reporting vulnerabilities.
+
+## Releases
+
+Update the version, then add the new changelog entry with the following command (without `-r 0`):
+
+```sh
+printf '{"version":"%s"}\n' '<version>' > "$TMPDIR/version.json"
+npx --yes --package conventional-changelog@8.1.3 --package conventional-changelog-conventionalcommits@10.4.3 \
+  conventional-changelog -p conventionalcommits -c "$TMPDIR/version.json"
+```
+
+Merge the changes, then run `gh release create v<version> --generate-notes`.
