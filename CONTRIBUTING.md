@@ -12,4 +12,20 @@ Pull request title examples:
 - `docs: clarify the learning guide`
 - `refactor(protocol)!: remove legacy trace format`
 
-See the [README](README.md) for setup and verification commands.
+## Checks
+
+Pull requests check the title, every commit message, and the code. Install dependencies with `npm ci`, then run the code lint locally:
+
+```sh
+npm run lint
+```
+
+To check a commit message before committing:
+
+```sh
+printf '%s\n' 'docs: clarify the learning guide' | npx --yes --package @commitlint/cli@21.3.0 --package @commitlint/config-conventional@21.3.0 commitlint
+```
+
+Optionally install the repository hooks with `npx --yes lefthook@2.3.3 install`. They check commit messages and staged JavaScript and TypeScript files on commit, and run `npm run lint` on push. Git hooks are shared across worktrees.
+
+See the [README](README.md) for other setup and verification commands.
