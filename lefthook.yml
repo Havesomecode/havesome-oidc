@@ -3,13 +3,32 @@ commit-msg:
     - name: commitlint
       run: npx --yes --package @commitlint/cli@21.3.0 --package @commitlint/config-conventional@21.3.0 commitlint --edit {1}
 pre-commit:
-  parallel: true
   jobs:
+    - name: prettier
+      run: npx prettier --write --ignore-unknown {staged_files}
+      stage_fixed: true
     - name: eslint
       glob: '*.{js,mjs,cjs,ts,tsx}'
       run: npx eslint --max-warnings 0 --no-warn-ignored {staged_files}
+    - name: types
+      glob: '*.{ts,tsx,json}'
+      run: npm run typecheck
+    - name: design
+      glob: 'DESIGN.md'
+      run: npm run design:lint
+    - name: actionlint
+      glob: '.github/workflows/*.{yml,yaml}'
+      run: uvx --from actionlint-py==1.7.12.25 actionlint
 pre-push:
   parallel: true
   jobs:
     - name: eslint
       run: npm run lint
+    - name: prettier
+      run: npm run format
+    - name: types
+      run: npm run typecheck
+    - name: design
+      run: npm run design:lint
+    - name: actionlint
+      run: uvx --from actionlint-py==1.7.12.25 actionlint
