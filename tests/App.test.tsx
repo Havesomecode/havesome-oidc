@@ -20,6 +20,47 @@ describe('Protocol Workbench', () => {
     expect(screen.getByRole('button', { name: /enter practice lab/i })).toBeVisible();
   });
 
+  it.each([
+    'null',
+    '[]',
+    '["passed"]',
+    '17',
+    '"passed"',
+    '{"M0": "passed", "M1": "unknown"}',
+    '{"M0": "passed", "M8": "passed"}',
+    '{"M0": 1}',
+    '{"M0": null}',
+    '{"M0": "passed", "__proto__": "passed"}',
+    '{invalid JSON',
+  ])('recovers from invalid saved progress %s', async (saved) => {
+    const user = userEvent.setup();
+    localStorage.setItem('protocol-workbench-progress', saved);
+    render(<App />);
+    expect(localStorage.getItem('protocol-workbench-progress')).toBe('{}');
+    await user.click(screen.getByRole('button', { name: /enter practice lab/i }));
+    expect(screen.getByText('0/8 gates')).toBeVisible();
+    expect(screen.getByText('M0 · IN PROGRESS')).toBeVisible();
+  });
+
+  it('keeps valid partial progress including each known status', async () => {
+    const progress = {
+      M0: 'passed',
+      M1: 'not started',
+      M2: 'in progress',
+      M3: 'ready to check',
+      M7: 'needs repair',
+    };
+    const user = userEvent.setup();
+    localStorage.setItem('protocol-workbench-progress', JSON.stringify(progress));
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: /enter practice lab/i }));
+    expect(screen.getByText('1/8 gates')).toBeVisible();
+    expect(screen.getByText('M0 · PASSED')).toBeVisible();
+    expect(JSON.parse(localStorage.getItem('protocol-workbench-progress') ?? '{}')).toEqual(
+      progress,
+    );
+  });
+
   it('offers a field cheat sheet that covers the complete OIDC debugging path', () => {
     render(<App />);
 

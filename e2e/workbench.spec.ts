@@ -82,6 +82,27 @@ test('orients a first-time learner before practice on desktop', async ({ page })
   await expect(page.getByRole('button', { name: 'Enter practice lab' })).toBeVisible();
 });
 
+test('recovers on reload from malformed saved progress without losing valid progress', async ({
+  page,
+}) => {
+  const progressKey = 'protocol-workbench-progress';
+  await page.evaluate((key) => localStorage.setItem(key, 'null'), progressKey);
+  await page.reload();
+  await enterPractice(page);
+  await expect(page.getByText('0/8 gates')).toBeVisible();
+  await expect(page.getByText('M0 · IN PROGRESS')).toBeVisible();
+
+  await page.evaluate(
+    (key) => localStorage.setItem(key, '{"M0":"passed","M7":"needs repair"}'),
+    progressKey,
+  );
+  await page.reload();
+  await enterPractice(page);
+  await expect(page.getByText('1/8 gates')).toBeVisible();
+  await expect(page.getByText('M0 · PASSED')).toBeVisible();
+  await expect(milestone(page, 'M7').locator('[aria-label="needs repair"]')).toBeVisible();
+});
+
 test('makes the field cheat sheet easy to reach and download', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const shortcut = page.getByRole('link', { name: /open the oidc field cheat sheet/i });

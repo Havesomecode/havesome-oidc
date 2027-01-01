@@ -15,7 +15,14 @@ import { CheatSheet } from './CheatSheet';
 import './styles.css';
 
 type MilestoneId = `M${0 | 1 | 2 | 3 | 4 | 5 | 6 | 7}`;
-type GateStatus = 'not started' | 'in progress' | 'ready to check' | 'passed' | 'needs repair';
+const GATE_STATUSES = [
+  'not started',
+  'in progress',
+  'ready to check',
+  'passed',
+  'needs repair',
+] as const;
+type GateStatus = (typeof GATE_STATUSES)[number];
 type Progress = Partial<Record<MilestoneId, GateStatus>>;
 
 type Milestone = {
@@ -473,7 +480,22 @@ const TROUBLESHOOT_CASE_IDS: RedirectCaseId[] = ['path', 'state', 'grant', 'clai
 function useProgress() {
   const [progress, setProgress] = useState<Progress>(() => {
     try {
-      return JSON.parse(localStorage.getItem('protocol-workbench-progress') ?? '{}') as Progress;
+      const saved: unknown = JSON.parse(
+        localStorage.getItem('protocol-workbench-progress') ?? '{}',
+      );
+      if (
+        !saved ||
+        typeof saved !== 'object' ||
+        Array.isArray(saved) ||
+        !Object.entries(saved).every(
+          ([id, status]) =>
+            MILESTONES.some((milestone) => milestone.id === id) &&
+            GATE_STATUSES.some((knownStatus) => knownStatus === status),
+        )
+      ) {
+        return {};
+      }
+      return saved as Progress;
     } catch {
       return {};
     }
