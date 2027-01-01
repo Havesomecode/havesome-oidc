@@ -338,6 +338,59 @@ describe('Protocol Workbench', () => {
     );
   });
 
+  describe('M6 copy action', () => {
+    const openSchemaBench = async () => {
+      const user = userEvent.setup();
+      render(<App />);
+      await user.click(screen.getByRole('button', { name: /enter practice lab/i }));
+      await user.click(screen.getByRole('button', { name: /^M6/ }));
+      return user;
+    };
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it('announces success only after the exchange reaches the clipboard', async () => {
+      const user = await openSchemaBench();
+      let finishWrite = () => {};
+      const writeText = vi
+        .spyOn(navigator.clipboard, 'writeText')
+        .mockReturnValue(new Promise<void>((resolve) => (finishWrite = resolve)));
+
+      await user.click(screen.getByRole('button', { name: 'Copy synthetic' }));
+      expect(writeText).toHaveBeenCalledWith(
+        expect.stringMatching(/POST \/token[\s\S]*"issuer": "https:\/\/op\.local"/),
+      );
+      expect(screen.queryByText('Synthetic exchange copied.')).not.toBeInTheDocument();
+
+      finishWrite();
+      expect(await screen.findByText('Synthetic exchange copied.')).toBeVisible();
+    });
+
+    it('announces a manual fallback when the browser refuses the copy', async () => {
+      const user = await openSchemaBench();
+      vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(
+        new DOMException('Write permission denied.', 'NotAllowedError'),
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Copy synthetic' }));
+
+      expect(await screen.findByText(/^Copy refused by the browser\..*manually\.$/)).toBeVisible();
+      expect(screen.queryByText('Synthetic exchange copied.')).not.toBeInTheDocument();
+    });
+
+    it('announces a manual fallback when the clipboard is unavailable', async () => {
+      const user = await openSchemaBench();
+      vi.spyOn(navigator, 'clipboard', 'get').mockReturnValue(undefined as unknown as Clipboard);
+
+      await user.click(screen.getByRole('button', { name: 'Copy synthetic' }));
+
+      expect(
+        await screen.findByText(/^Copy unavailable in this browser\..*manually\.$/),
+      ).toBeVisible();
+      expect(screen.queryByText('Synthetic exchange copied.')).not.toBeInTheDocument();
+    });
+  });
+
   it('uses the selected subject type for the deterministic identity scenario', async () => {
     const user = userEvent.setup();
     render(<App />);
