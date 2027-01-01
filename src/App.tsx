@@ -1415,8 +1415,17 @@ function SchemaBench({
     announce('Deterministic local fixture restored.');
   };
   const copy = async () => {
-    await navigator.clipboard?.writeText(`${http}\n\n${json}`);
-    announce('Synthetic exchange copied.');
+    const manualCopy = 'Select the text in the HTTP and JSON tabs and copy it manually.';
+    if (!navigator.clipboard) {
+      announce(`Copy unavailable in this browser. ${manualCopy}`);
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(`${http}\n\n${json}`);
+      announce('Synthetic exchange copied.');
+    } catch {
+      announce(`Copy refused by the browser. ${manualCopy}`);
+    }
   };
   return (
     <div className="module schema-bench" id="trace_local_050">
